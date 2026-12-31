@@ -6,7 +6,7 @@ jobs:
   build:
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Type-check
         shell: zsh {0}
         run: xcrun swiftc -typecheck -swift-version 5 -target arm64-apple-macosx13.0 Sources/**/*.swift
