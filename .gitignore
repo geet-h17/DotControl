@@ -1,0 +1,6 @@
+# Created by Install.command; contains local paths.
+build log.txt
+
+.DS_Store
+*.swp
+.claude/settings.local.json

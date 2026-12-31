@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleExecutable</key><string>DotControl</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundleIdentifier</key><string>local.dotcontrol.app</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>DotControl</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>1.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>LSMinimumSystemVersion</key><string>13.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSBluetoothAlwaysUsageDescription</key><string>DotControl connects to your Cheerdots mouse to receive its buttons and microphone.</string>
+	<key>NSSpeechRecognitionUsageDescription</key><string>So your Mac can turn what you say into text when you use your mouse's voice button. With the Apple engine this happens on this Mac.</string>
+	<key>NSDocumentsFolderUsageDescription</key><string>DotControl saves recordings and a technical log in Documents, in the Cheerdots Recordings folder.</string>
+</dict>
+</plist>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+:root { color-scheme: light dark; --card: rgba(0,0,0,.045); --ink: #1c1b1a; --soft: #65635f; --line: rgba(0,0,0,.1); --accent: #c2410c; --accent-ink: #fff; --rec: #c4271d; --good: #1c7f4a; --on: #fff; }
+@media (prefers-color-scheme: dark) { :root { --card: rgba(255,255,255,.06); --ink: #f0efed; --soft: #a5a4a8; --line: rgba(255,255,255,.1); --accent: #ff7a3d; --accent-ink: #1a0d05; --rec: #ff6b60; --good: #63c98f; --on: rgba(255,255,255,.16); } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 13px/1.4 -apple-system, system-ui, sans-serif; color: var(--ink); user-select: none; cursor: default; }
+#page { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+button { font: inherit; color: inherit; background: none; border: 0; border-radius: 6px; padding: 0; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.card { background: var(--card); border-radius: 12px; padding: 12px; }
+header { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+header strong { flex: 1; font-size: 14px; font-weight: 600; }
+header span { color: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+header i { width: 7px; height: 7px; border-radius: 50%; background: var(--soft); }
+header i.on { background: var(--good); }
+#stage { text-align: center; }
+#wave { display: flex; align-items: center; justify-content: center; gap: 3px; height: 56px; }
+#wave i { width: 4px; height: 4px; border-radius: 2px; background: var(--accent); transition: height .09s linear; }
+#stage.recording #wave i { background: var(--rec); }
+#stage.off #wave i { background: var(--soft); opacity: .4; }
+#state { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
+#hint { color: var(--soft); font-size: 12px; margin-top: 2px; max-height: 68px; overflow: hidden; overflow-wrap: anywhere; }
+h2 { font-size: 12px; font-weight: 500; color: var(--soft); margin: 0 0 6px; }
+#last p { margin: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.head { display: flex; justify-content: space-between; align-items: baseline; }
+.link { color: var(--accent); font-weight: 600; font-size: 12px; }
+.today { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.today b { display: block; font-size: 24px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+#bars { display: flex; align-items: flex-end; gap: 4px; height: 34px; }
+#bars i { width: 9px; background: color-mix(in srgb, var(--soft) 55%, transparent); border-radius: 3px 3px 0 0; min-height: 2px; }
+#bars i:last-child { background: var(--accent); }
+.control { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.control + .control { margin-top: 8px; }
+.seg { display: flex; background: var(--card); border-radius: 8px; padding: 2px; gap: 2px; }
+.seg button { padding: 3px 9px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.seg button[aria-pressed="true"] { background: var(--on); font-weight: 600; }
+button:disabled { opacity: .4; cursor: default; }
+.rec { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 0; text-align: left; }
+.rec span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec small { color: var(--soft); font-variant-numeric: tabular-nums; }
+.play { width: 22px; height: 22px; border-radius: 50%; background: var(--card); font-size: 9px; flex: none; }
+footer { display: flex; justify-content: space-between; padding: 2px 4px 0; }
+footer button { color: var(--soft); font-weight: 500; }
+footer button:hover { color: var(--ink); }
+#open { color: var(--ink); }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { #wave i { transition: none; } }
+</style>
+</head>
+<body>
+<div id="page">
+  <header><i id="dot"></i><strong>DotControl</strong><span id="mouse"></span></header>
+  <div class="card" id="stage"><div id="wave" aria-hidden="true"></div><div id="state" aria-live="polite"></div><div id="hint"></div></div>
+  <div class="card" id="last" hidden><div class="head"><h2>Last dictation</h2><button class="link" id="copyLast">Copy</button></div><p id="lastText"></p></div>
+  <div class="card today"><div><h2>Words today</h2><b id="words">0</b></div><div id="bars" role="img"></div></div>
+  <div class="card">
+    <div class="control"><span>Press twice</span><div class="seg" id="double"><button data-v="type">Type</button><button data-v="record">Record</button></div></div>
+    <div class="control"><span>Speed</span><div class="seg" id="speed"><button data-v="800">800</button><button data-v="1200">1200</button><button data-v="1600">1600</button><button data-v="2000">2000</button><button data-v="2400">2400</button></div></div>
+    <div class="control"><span>Pointer effect</span><div class="seg"><button data-do="nextEffect" id="effect">Spotlight</button><button data-do="effectOff" id="effectOff" hidden>Off</button></div></div>
+  </div>
+  <div class="card" id="recentCard" hidden><h2>Recent recordings</h2><div id="recent"></div></div>
+  <footer><button id="open" data-do="open">Open DotControl</button><button data-do="quit">Quit</button></footer>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const send = message => window.webkit && webkit.messageHandlers.menu.postMessage(message);
+const bars = Array.from({ length: 33 }, () => $("wave").appendChild(document.createElement("i")));
+// At rest the bars trace a dot.
+const rest = bars.map((_, i) => { const x = (i - 16) / 5; return Math.abs(x) <= 1 ? Math.round(34 * Math.sqrt(1 - x * x)) + 4 : 4; });
+let history = bars.map(() => 0), current = "idle";
+function paint() {
+  const live = current === "listening" || current === "recording";
+  bars.forEach((bar, i) => bar.style.height = (live ? 4 + history[i] * (38 + 12 * Math.sin(i * 2.1)) : rest[i]) + "px");
+}
+const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+let shownRecent = "";
+const app = {
+  level(p) {
+    history.shift(); history.push(p.value); paint();
+    if (current === "listening" || current === "recording") $("state").textContent = (current === "recording" ? "Recording " : "Listening ") + clock(p.seconds);
+  },
+  state(s) {
+    const ready = s.link === "ready";
+    current = s.phase;
+    if (current !== "listening" && current !== "recording") history = bars.map(() => 0);
+    $("stage").className = "card " + (ready ? current : "off");
+    $("dot").className = ready ? "on" : "";
+    $("mouse").textContent = ready ? [s.battery != null ? s.battery + "%" : "", s.air == null ? "" : s.air ? "Air" : "Desk"].filter(Boolean).join(" · ") : "Not connected";
+    $("state").textContent = !ready ? (s.link === "bluetoothOff" ? "Bluetooth is off" : "Looking for your mouse") : { idle: "Ready", listening: "Listening", recording: "Recording", writing: "Writing…" }[current];
+    $("hint").textContent = current === "listening" && s.live ? "…" + s.live.slice(-140) : s.problem || (ready && current === "idle" ? s.hint : "");
+    $("last").hidden = !s.last; $("lastText").textContent = s.last;
+    const week = s.usage, most = Math.max(1, ...week.map(d => d.words));
+    $("words").textContent = week[week.length - 1].words.toLocaleString();
+    $("bars").setAttribute("aria-label", "Words per day, last 7 days: " + week.map(d => d.words).join(", "));
+    $("bars").replaceChildren(...week.map(d => { const bar = document.createElement("i"); bar.style.height = d.words / most * 34 + "px"; bar.title = d.day + ": " + d.words + " words"; return bar; }));
+    for (const b of $("double").children) b.setAttribute("aria-pressed", b.dataset.v === s.double);
+    for (const b of $("speed").children) { b.setAttribute("aria-pressed", Number(b.dataset.v) === s.dpi); b.disabled = !ready; }
+    $("effectOff").hidden = !s.effect; $("effect").textContent = s.effect ? "Next" : "Spotlight";
+    $("recentCard").hidden = !s.recent.length;
+    const key = JSON.stringify([s.recent, s.playing]);
+    if (key !== shownRecent) {
+      shownRecent = key;
+      $("recent").replaceChildren(...s.recent.map(r => {
+        const row = document.createElement("div"); row.className = "rec";
+        const play = Object.assign(document.createElement("button"), { className: "play", textContent: s.playing === r.name ? "❚❚" : "▶" });
+        play.setAttribute("aria-label", "Play " + r.title);
+        play.onclick = () => send({ do: "play", name: r.name });
+        row.append(play, Object.assign(document.createElement("span"), { textContent: r.title }), Object.assign(document.createElement("small"), { textContent: clock(r.seconds) }));
+        return row;
+      }));
+    }
+    paint();
+    send({ do: "size", value: $("page").offsetHeight });
+  }
+};
+$("copyLast").onclick = () => { send({ do: "copyLast" }); $("copyLast").textContent = "Copied"; setTimeout(() => $("copyLast").textContent = "Copy", 1500); };
+for (const b of $("double").children) b.onclick = () => send({ do: "double", value: b.dataset.v });
+for (const b of $("speed").children) b.onclick = () => send({ do: "speed", value: Number(b.dataset.v) });
+for (const b of document.querySelectorAll("[data-do]")) b.onclick = () => send({ do: b.dataset.do });
+paint();
+send({ do: "ready" });
+</script>
+</body>
+</html>

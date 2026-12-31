@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>DotControl</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --ground: #f5f5f4; --panel: #ffffff; --ink: #1c1b1a; --soft: #65635f; --line: #e2e0dd;
+  --accent: #c2410c; --accent-ink: #ffffff; --lit: #ff7a1a; --good: #1c7f4a; --warn: #a65300; --warn-bg: #fff3e4; --bad: #b3261e;
+  --body: #e4e2df; --body-edge: #bbb8b3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #151517; --panel: #1e1e21; --ink: #f0efed; --soft: #a5a4a8; --line: #303035;
+    --accent: #ff7a3d; --accent-ink: #1a0d05; --lit: #ff7a3d; --good: #63c98f; --warn: #ffb867; --warn-bg: #33281a; --bad: #ff8f86;
+    --body: #2c2c31; --body-edge: #4c4c54;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font: 14px/1.45 -apple-system, "SF Pro Text", system-ui, sans-serif; color: var(--ink); background: var(--ground); display: grid; grid-template-columns: 184px 1fr; }
+nav { padding: 18px 10px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+nav button { font: inherit; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 7px; padding: 8px 12px; cursor: pointer; }
+nav button:hover { background: var(--line); }
+nav button[aria-current="page"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+#link { margin-top: auto; padding: 10px 12px 0; color: var(--soft); font-size: 13px; }
+#link strong { display: block; color: var(--ink); }
+main { overflow-y: auto; padding: 26px 30px 40px; }
+section[hidden] { display: none; }
+h1 { font-size: 21px; margin: 0 0 4px; letter-spacing: -.01em; }
+h2 { font-size: 14px; margin: 26px 0 8px; }
+p { margin: 0 0 12px; max-width: 62ch; }
+.soft { color: var(--soft); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 11px 16px; }
+.row + .row { border-top: 1px solid var(--line); }
+.row label, .row .what { flex: 1; min-width: 0; }
+.row small { display: block; color: var(--soft); font-size: 12.5px; }
+select, textarea, input[type=text] { font: inherit; color: inherit; background: var(--ground); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; }
+select { min-width: 190px; }
+textarea { width: 100%; resize: vertical; display: block; }
+button.act { font: inherit; font-weight: 500; color: var(--ink); background: var(--ground); border: 1px solid var(--line); border-radius: 7px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+button.act:hover { border-color: var(--soft); }
+button.main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+.ok { color: var(--good); font-weight: 600; }
+.notice { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 11px 16px; display: flex; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.notice[hidden] { display: none; }
+.tabs { display: inline-flex; gap: 2px; padding: 3px; background: var(--line); border-radius: 9px; margin-bottom: 12px; }
+.tabs button { font: inherit; color: inherit; background: none; border: 0; border-radius: 7px; padding: 5px 18px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--panel); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+.tabs button:disabled { cursor: default; opacity: .5; }
+.row[hidden], .panel[hidden] { display: none; }
+#home, #voice, #mouse, #help { max-width: 600px; margin: 0 auto; }
+#home[hidden], #voice[hidden], #mouse[hidden], #help[hidden], .sub[hidden], #permissions[hidden] { display: none; }
+details { margin-top: 14px; }
+summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+summary span { font-weight: 400; }
+.cards { display: flex; gap: 10px; margin-bottom: 14px; }
+.card { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; }
+.card:has(input:checked) { border-color: var(--accent); }
+.card input { vertical-align: -3px; }
+.see { display: block; height: 90px; position: relative; border-radius: 6px; background: #c9ced6; overflow: hidden; }
+.see i { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; }
+.swatches { display: flex; gap: 10px; }
+.swatches button { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--body-edge); cursor: pointer; padding: 0; }
+.swatches button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+main:has(> #recordings:not([hidden])) { padding: 0; overflow: hidden; }
+#recordings { height: 100%; display: flex; flex-direction: column; }
+#recordings[hidden], .split[hidden], #aiBox[hidden] { display: none; }
+.bar { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 12px; border-bottom: 1px solid var(--line); }
+.bar h1 { margin: 0; }
+.split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); }
+#list { overflow-y: auto; border-right: 1px solid var(--line); padding: 4px 8px 16px; }
+#list h2 { font-size: 12px; font-weight: 600; color: var(--soft); margin: 14px 8px 4px; }
+.item { font: inherit; color: inherit; text-align: left; width: 100%; background: none; border: 0; border-radius: 8px; padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+.item:hover { background: var(--line); }
+.item[aria-current="true"] { background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.item .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.item .meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.tag.good { color: var(--good); font-weight: 600; }
+#detail { overflow-y: auto; padding: 18px 22px 32px; }
+#detail header { display: flex; align-items: center; gap: 12px; }
+#detail header .what { flex: 1; min-width: 0; }
+#detail h3 { font-size: 16px; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#detail header small { color: var(--soft); }
+#detail .tools { margin: 14px 0 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+#detail .tabs { margin: 14px 0 0; }
+#detail .label { font-size: 12px; color: var(--soft); margin: 14px 0 0; }
+#detail .words { margin: 10px 0 0; line-height: 1.6; user-select: text; white-space: pre-wrap; overflow-wrap: anywhere; }
+#detail div.words { white-space: normal; }
+#detail .empty { margin-top: 24px; }
+button.play { width: 40px; height: 40px; border-radius: 50%; padding: 0; flex: none; }
+#aiBox { flex: 1; overflow-y: auto; padding: 14px 20px 32px; }
+#aiBox .panel { max-width: 560px; }
+#aiBox input[type=text], #aiBox input[type=password] { font: inherit; color: inherit; background: var(--ground); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; width: 190px; }
+#aiBox textarea { width: 60%; }
+.picker { margin-top: 14px; }
+.picker p { margin-bottom: 10px; }
+.md { user-select: text; }
+.md h4 { font-size: 13px; margin: 10px 0 4px; }
+.md p { margin: 0 0 6px; }
+.md ul { margin: 0 0 6px; padding-left: 18px; }
+.md li.todo { list-style: none; margin-left: -16px; }
+.menu { margin: 0; position: relative; }
+.menu summary { list-style: none; margin: 0; padding: 2px 10px; border-radius: 7px; cursor: pointer; font-size: 18px; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu div { position: absolute; right: 0; top: 100%; z-index: 2; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 6px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.menu .danger { color: var(--bad); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.choice { font: inherit; color: inherit; text-align: left; background: var(--ground); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; cursor: pointer; }
+.choice:hover { border-color: var(--accent); }
+.choice:disabled { opacity: .5; cursor: default; }
+.choice small { display: block; color: var(--soft); font-size: 12px; }
+.snip { padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+.snip input { flex: 1; min-width: 0; }
+.snip .top { display: flex; gap: 8px; }
+.try { display: grid; grid-template-columns: 120px 1fr; gap: 18px; padding: 16px; align-items: center; }
+.try svg { width: 100%; height: auto; display: block; }
+.part { fill: var(--panel); stroke: var(--body-edge); stroke-width: 1.5; transition: fill .35s; }
+.shell { fill: var(--body); stroke: var(--body-edge); stroke-width: 1.5; }
+.part.lit { fill: var(--lit); transition: none; }
+svg text { font-size: 11px; fill: var(--soft); }
+#p-voice.lit ~ #t-voice { fill: #1b1206; font-weight: 600; }
+.side { display: flex; flex-direction: column; gap: 8px; }
+.side textarea { flex: 1; min-height: 120px; font-size: 16px; }
+#press { min-height: 21px; font-weight: 600; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.tools .danger { color: var(--bad); }
+pre { font: 12px/1.5 ui-monospace, Menlo, monospace; margin: 0; padding: 14px 16px; height: 300px; overflow: auto; white-space: pre-wrap; user-select: text; }
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--ground); padding: 9px 16px; border-radius: 8px; max-width: 80%; }
+#toast[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .part { transition: none; } }
+nav button { display: flex; align-items: center; gap: 9px; }
+nav svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+main h1 { margin-bottom: 10px; }
+.subtabs { display: flex; gap: 20px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.subtabs button { font: inherit; color: var(--soft); background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 0 8px; margin-bottom: -1px; cursor: pointer; }
+.subtabs button[aria-pressed="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--accent); }
+.gesture { font: inherit; color: inherit; background: none; border: 0; width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 9px 8px; cursor: pointer; border-radius: 7px; text-align: left; }
+.gesture:hover { background: var(--line); }
+.gesture span { color: var(--soft); }
+.try svg text { font-size: 17px; }
+#sandbox { font-size: 15px; }
+#aiBox h2 { margin: 14px 0 6px; }
+#aiBox h2:first-child { margin-top: 0; }
+#aiBox .row { padding: 8px 14px; }
+#aiBox textarea { rows: 2; }
+#home { max-width: 640px; }
+#home > * { margin: 0 0 12px; }
+#home h2 { margin: 0 0 8px; }
+.card2 { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.hero { display: grid; grid-template-columns: 112px 1fr; gap: 22px; align-items: center; padding: 18px 20px; }
+.hero svg { width: 100%; height: auto; }
+.hero h1 { margin: 6px 0 2px; font-size: 22px; }
+.hero p { margin: 0 0 14px; }
+.state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--soft); }
+.state i { width: 8px; height: 8px; border-radius: 50%; background: var(--soft); }
+.state.on { color: var(--good); }
+.state.on i { background: var(--good); }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0; border-top: 1px solid var(--line); padding-top: 12px; }
+.facts dt { font-size: 12px; color: var(--soft); }
+.facts dd { margin: 0; font-size: 17px; font-weight: 600; }
+.meter { display: block; height: 4px; border-radius: 2px; background: var(--line); margin-top: 4px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--good); }
+.meter i.low { background: var(--bad); }
+.stats { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 12px; }
+.stats small { display: block; font-size: 12px; color: var(--soft); }
+.stats strong { display: block; font-size: 28px; font-weight: 650; line-height: 1.25; }
+.stats span { font-size: 12px; color: var(--soft); }
+#bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 58px; margin-top: 6px; }
+.day { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
+.day i { display: block; width: 100%; max-width: 18px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.day i.none { background: var(--line); border-radius: 0; }
+.day b { font-size: 10px; font-weight: 500; color: var(--soft); }
+.day:hover i { filter: brightness(1.2); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gesture { padding: 7px 6px; margin: 0 -6px; width: calc(100% + 12px); }
+.gesture strong { text-align: right; }
+#home textarea { width: 100%; }
+#home .card2 p { margin: 6px 0 0; }
+#home .row { padding: 12px 16px; }
+#home .hero p { margin: 0 0 14px; }
+.recent { font: inherit; color: inherit; background: none; border: 0; border-radius: 7px; width: calc(100% + 12px); margin: 0 -6px; padding: 7px 6px; display: flex; justify-content: space-between; gap: 14px; cursor: pointer; text-align: left; }
+.recent:hover { background: var(--line); }
+.recent span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.recent span:last-child { color: var(--soft); white-space: nowrap; font-size: 12.5px; }
+input.field { font: inherit; color: inherit; background: var(--ground); border: 1px solid var(--line); border-radius: 7px; padding: 6px 9px; width: 200px; }
+.buttons { display: flex; gap: 8px; flex: none; }
+.brand { display: flex; align-items: center; gap: 9px; padding: 0 12px 14px; font-weight: 600; font-size: 15px; }
+nav .brand svg { width: 18px; height: 18px; fill: var(--accent); stroke: none; }
+nav button[aria-current="page"] { background: var(--line); color: var(--ink); }
+nav button[aria-current="page"] svg { color: var(--accent); }
+progress { display: block; width: 100%; height: 6px; margin-top: 6px; accent-color: var(--accent); }
+progress[hidden] { display: none; }
+code { font: 12px ui-monospace, Menlo, monospace; user-select: all; }
+.buttons button[hidden] { display: none; }
+</style>
+</head>
+<body>
+<nav aria-label="Sections">
+  <div class="brand"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="5.5" width="2.4" height="7" rx="1.2"/><rect x="4.4" y="3" width="2.4" height="12" rx="1.2"/><rect x="7.8" y="2" width="2.4" height="14" rx="1.2"/><rect x="11.2" y="3" width="2.4" height="12" rx="1.2"/><rect x="14.6" y="5.5" width="2.4" height="7" rx="1.2"/></svg>DotControl</div>
+  <button data-page="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></svg>Home</button>
+  <button data-page="recordings"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>Recordings</button>
+  <button data-page="voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h1M8 8v8M12 4v16M16 8v8M20 12h-1"/></svg>Voice</button>
+  <button data-page="mouse"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>Mouse</button>
+  <button data-page="help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.2M12 17h.01"/></svg>Help</button>
+  <div id="link"><strong id="linkTitle">Starting…</strong><span id="linkDetail"></span></div>
+</nav>
+<main>
+  <div class="notice" id="official" hidden><span>The Cheerdots app is open too, so both apps will react to the voice button.</span><button class="act" data-do="quitOfficial">Quit Cheerdots</button></div>
+  <div class="notice" id="language" hidden><span id="languageText"></span><button class="act" data-do="openDictation">Open Keyboard Settings</button></div>
+
+  <section id="home">
+    <div id="permissions"><h2>Permissions</h2>
+    <div class="panel">
+      <div class="row"><div class="what">Bluetooth<small>Connects to the mouse</small></div><span id="permBluetooth"></span></div>
+      <div class="row"><div class="what">Speech Recognition<small>Allows macOS to convert your voice into text using Apple's built-in speech recognition engine.</small></div><span id="permSpeech"></span></div>
+      <div class="row"><div class="what">Accessibility<small>Lets the app type text directly at your cursor. Without access, you'll need to manually paste it using ⌘ V.</small></div><span id="permAccess"></span></div>
+    </div></div>
+    <div class="hero card2" id="try">
+      <svg viewBox="0 0 210 270" role="img" aria-label="The mouse controller. Each part lights up when you press it.">
+        <rect class="shell" x="35" y="26" width="140" height="222" rx="40"/>
+        <rect class="part" id="p-laser" x="82" y="12" width="46" height="18" rx="9"/>
+        <path class="part" id="p-voice" d="M75 44h60a14 14 0 0 1 0 28h-60a14 14 0 0 1 0-28z"/>
+        <rect class="part" x="51" y="86" width="108" height="146" rx="26"/>
+        <text id="t-voice" x="105" y="62" text-anchor="middle">Voice</text>
+        <text x="140" y="16">Laser</text>
+        <text x="105" y="163" text-anchor="middle">Touchpad</text>
+      </svg>
+      <div class="about">
+        <span class="state" id="state"><i></i><span id="stateText">Searching</span></span>
+        <h1 id="headline">Looking for your mouse</h1>
+        <p class="soft" id="subline"></p>
+        <dl class="facts">
+          <div><dt>Battery</dt><dd id="factBattery">–</dd><span class="meter"><i id="batteryBar"></i></span></div>
+          <div><dt>Mode</dt><dd id="factMode">–</dd></div>
+          <div><dt>Speed</dt><dd id="factDpi">–</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="card2"><small>Words today</small><strong id="wordsToday">0</strong><span id="todayNote"></span></div>
+      <div class="card2"><small>Words in 7 days</small><strong id="wordsWeek">0</strong><span id="weekNote"></span></div>
+      <div class="card2 chart"><small>Words per day</small><div id="bars" role="img"></div></div>
+    </div>
+
+    <div class="pair">
+      <div class="card2"><h2>Buttons <span class="soft" id="homeMode"></span></h2><div id="summary"></div></div>
+      <div class="card2"><h2>Voice setup</h2><div id="setup"></div></div>
+    </div>
+
+    <div class="card2">
+      <h2><label for="sandbox" id="press">Try it: click below, then use your voice button</label></h2>
+      <textarea id="sandbox" rows="2" placeholder="Your words will appear here"></textarea>
+      <p class="soft" id="howTo"></p>
+    </div>
+
+    <div class="card2"><h2>Recent recordings</h2><div id="recent"></div></div>
+
+    <div class="card2 row"><label for="login">Open DotControl when you log in</label><input type="checkbox" id="login"></div>
+  </section>
+
+
+
+  <section id="recordings" hidden>
+    <div class="bar"><h1>Recordings</h1><span class="tools"><button class="act" data-do="openFolder">Open Folder</button><button class="act" id="gear" aria-pressed="false">Settings</button></span></div>
+    <div class="split" id="split">
+      <div id="list" role="list"></div>
+      <div id="detail"></div>
+    </div>
+    <div id="aiBox" hidden>
+      <h2>Transcripts</h2>
+      <div class="panel">
+        <div class="row"><label for="transcriber">Transcribe with<small id="transcriberHelp"></small></label><select id="transcriber" data-set="transcriber"><option value="mac">Whisper on this Mac</option><option value="openai">OpenAI (uploads the audio)</option><option value="groq">Groq (uploads the audio)</option><option value="elevenlabs">ElevenLabs (uploads the audio)</option><option value="custom">My own server</option></select></div>
+        <div class="row" data-key="openai"><label for="key-openai">OpenAI API key<small></small></label><input type="password" id="key-openai" autocomplete="off"><button class="act" data-save="openai">Save</button></div>
+      </div>
+      <h2>Notes</h2>
+      <div class="panel">
+        <div class="row"><label for="provider">Notes are written by<small id="providerHelp"></small></label><select id="provider" data-set="provider"><option value="ollama">A local model (Ollama)</option><option value="claudeCode">Claude Code</option><option value="anthropic">Anthropic API key</option><option value="openai">OpenAI API key</option></select></div>
+        <div class="row" data-provider="ollama"><label for="ollamaModel">Local model</label><select id="ollamaModel" data-set="ollamaModel"></select></div>
+        <div class="row" data-provider="anthropic"><label for="anthropicModel">Claude model</label><input type="text" id="anthropicModel" data-set="anthropicModel" spellcheck="false"></div>
+        <div class="row" data-provider="openai"><label for="openaiModel">OpenAI model</label><input type="text" id="openaiModel" data-set="openaiModel" spellcheck="false"></div>
+        <div class="row" data-key="anthropic"><label for="key-anthropic">Anthropic API key<small></small></label><input type="password" id="key-anthropic" autocomplete="off"><button class="act" data-save="anthropic">Save</button></div>
+        <div class="row" id="customRow"><label for="custom">"My own" template</label><textarea id="custom" rows="2" data-set="custom" placeholder="For example: list the questions a customer asked, with my answers"></textarea></div>
+      </div>
+      <h2>After each new recording</h2>
+      <div class="panel">
+        <div class="row"><label for="autoTranscribe">Transcribe automatically</label><input type="checkbox" id="autoTranscribe" data-set="autoTranscribe"></div>
+        <div class="row"><label for="autoNotes">Write a note automatically</label><input type="checkbox" id="autoNotes" data-set="autoNotes"></div>
+        <div class="row" id="templateRow"><label for="template">Template for automatic notes</label><select id="template" data-set="template" class="templates"></select></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="voice" hidden>
+    <h1>Voice</h1>
+    <div class="subtabs" role="group"><button data-sub="speech" data-group="voice" aria-pressed="true">Dictation</button><button data-sub="snippets" data-group="voice" aria-pressed="false">Spells</button></div>
+    <div class="sub" id="sub-speech" data-group="voice">
+    <p class="soft" id="voiceWhere"></p>
+    <div class="panel">
+      <div class="row"><label for="engine">Speech engine<small id="engineHelp"></small></label><select id="engine" data-set="engine"><option value="apple">Apple (built in)</option><option value="whisper">Whisper (on this Mac)</option><option value="openai">OpenAI (your key)</option><option value="groq">Groq (your key)</option><option value="elevenlabs">ElevenLabs (your key)</option><option value="custom">My own server</option></select></div>
+      <div class="row" id="urlRow" hidden><label for="serverURL">Server address<small>OpenAI-compatible. For example http://127.0.0.1:8000/v1</small></label><input type="text" id="serverURL" spellcheck="false" class="field"></div>
+      <div class="row" id="sttModelRow" hidden><label for="sttModel">Model</label><input type="text" id="sttModel" spellcheck="false" class="field"></div>
+      <div class="row" id="sttKeyRow" hidden><label for="sttKey">API key<small></small></label><input type="password" id="sttKey" autocomplete="off" class="field"><button class="act" id="sttSave">Save</button></div>
+      <div class="row" id="toolRow" hidden><div class="what">Step 1: install the Whisper program<small>Paste <code>brew install whisper-cpp</code> into Terminal. No Homebrew? Get it first. This page notices when it's done.</small></div><span class="buttons"><button class="act" data-do="openBrew">Get Homebrew</button><button class="act main" data-do="copyBrew">Copy</button></span></div>
+      <div class="row" id="modelRow" hidden><div class="what"><span id="modelTitle">Whisper model</span><small id="modelName"></small><progress id="modelProgress" max="100" hidden aria-label="Model download"></progress></div><span class="buttons"><button class="act main" data-do="downloadModel" id="downloadModel">Download</button><button class="act" data-do="cancelDownload" id="cancelDownload">Cancel</button><button class="act" id="removeModel">Remove</button><button class="act" data-do="defaultModel" id="defaultModel">Use Default</button><button class="act" data-do="chooseModel" id="chooseModel">Change…</button></span></div>
+      <div class="row"><label for="lang">Language</label><select id="lang" data-set="language"></select></div>
+      <div class="row"><label for="space">Add a space after the text</label><input type="checkbox" id="space" data-set="addSpace"></div>
+    </div>
+    <h2><label for="words">Names and words to recognise</label></h2>
+    <textarea id="words" rows="4" placeholder="For example: Anthropic, Chitra, Karabiner"></textarea>
+    <p class="soft" style="margin-top:6px">Separate them with commas. This helps with names, brands and technical words.</p>
+    </div>
+    <div class="sub" id="sub-snippets" data-group="voice" hidden>
+    <p class="soft">Say the magic words while dictating and your saved text appears in their place.</p>
+    <div id="snips"></div>
+    <p><button class="act main" id="addSnip">Add Spell</button></p>
+    </div>
+  </section>
+
+  <section id="mouse" hidden>
+    <h1>Mouse</h1>
+    <div class="subtabs" role="group"><button data-sub="buttons" data-group="mouse" aria-pressed="true">Buttons</button><button data-sub="pointer" data-group="mouse" aria-pressed="false">Pointer effects</button><button data-sub="touchpad" data-group="mouse" aria-pressed="false">Touchpad</button></div>
+    <div class="sub" id="sub-buttons" data-group="mouse">
+    <p class="soft" id="mouseHelp"></p>
+    <div class="tabs" role="group" aria-label="Mode"><button data-mode="desk">Desk</button><button data-mode="air">Air</button></div>
+    <div class="panel">
+      <div class="row"><label for="hold">Hold</label><select id="hold" data-mode-set="hold" class="holds"></select></div>
+      <div class="row"><label for="single">Press once</label><select id="single" data-mode-set="single" class="actions"></select></div>
+      <div class="row"><label for="double">Press twice</label><select id="double" data-mode-set="double" class="doubles"></select></div>
+      <div class="row"><label for="laserDouble">Laser button twice</label><select id="laserDouble" data-mode-set="laserDouble" class="actions"></select></div>
+      <div class="row" id="siteRow" hidden><label for="website">Website</label><input type="text" id="website" data-mode-set="website" spellcheck="false"></div>
+    </div>
+    <h2>Pointer speed</h2>
+    <div class="tabs" id="speeds" role="group" aria-label="Pointer speed in DPI"><button data-speed="800">800</button><button data-speed="1200">1200</button><button data-speed="1600">1600</button><button data-speed="2000">2000</button><button data-speed="2400">2400</button></div>
+    </div>
+    <div class="sub" id="sub-pointer" data-group="mouse" hidden>
+    <p class="soft">Choose the presentation effects you want.</p>
+    <div class="cards">
+      <label class="card"><span class="see" aria-hidden="true"><i id="seeSpot"></i></span><span><input type="checkbox" id="spotlight" data-set="look.spotlight"> Spotlight</span></label>
+      <label class="card"><span class="see" aria-hidden="true"><i id="seeRing"></i></span><span><input type="checkbox" id="ring" data-set="look.ring"> Ring</span></label>
+      <label class="card"><span class="see" aria-hidden="true"><i id="seeDot"></i></span><span><input type="checkbox" id="dot" data-set="look.dot"> Dot</span></label>
+    </div>
+    <div class="panel" id="lookPanel">
+      <div class="row" data-for="spotlight"><label for="spotlightSize">Spotlight size</label><input type="range" id="spotlightSize" min="60" max="400" step="10" data-set="look.spotlightSize"></div>
+      <div class="row" data-for="spotlight"><label for="dim">Background darkness</label><input type="range" id="dim" min="0.3" max="0.9" step="0.02" data-set="look.dim" data-number></div>
+      <div class="row" data-for="ring"><label for="ringSize">Ring size</label><input type="range" id="ringSize" min="20" max="120" step="2" data-set="look.ringSize"></div>
+      <div class="row" data-for="dot"><label for="dotSize">Dot size</label><input type="range" id="dotSize" min="6" max="40" step="1" data-set="look.dotSize"></div>
+      <div class="row" data-for="ring dot"><div class="what">Colour</div><span class="swatches" role="group" aria-label="Colour"><button data-color="red" aria-label="Red" style="background:#ff3b30"></button><button data-color="green" aria-label="Green" style="background:#34c759"></button><button data-color="blue" aria-label="Blue" style="background:#007aff"></button><button data-color="orange" aria-label="Orange" style="background:#ff9500"></button><button data-color="white" aria-label="White" style="background:#fff"></button></span></div>
+    </div>
+    <p style="margin-top:14px"><button class="act main" data-do="tryPointer">Try it</button> <span class="soft">Press again for the next effect.</span></p>
+    </div>
+    <div class="sub" id="sub-touchpad" data-group="mouse" hidden>
+    <p class="soft">These apply in both desk and air mode.</p>
+    <div class="panel">
+        <div class="row"><label for="swipeLeft">Swipe left</label><select id="swipeLeft" data-set="swipeLeft" data-number class="swipes"></select></div>
+        <div class="row"><label for="swipeRight">Swipe right</label><select id="swipeRight" data-set="swipeRight" data-number class="swipes"></select></div>
+        <div class="row"><label for="inertia">Glide after a fast scroll</label><select id="inertia" data-set="inertia" data-flag><option value="" hidden>Not changed</option><option value="1">On</option><option value="0">Off</option></select></div>
+        <div class="row"><label for="zoom">Pinch to zoom</label><input type="checkbox" id="zoom" data-set="zoom"></div>
+        <div class="row"><label for="edgeScroll">Scroll along the edge<small>Air mode only</small></label><input type="checkbox" id="edgeScroll" data-set="edgeScroll"></div>
+      </div>
+    </div>
+  </section>
+
+
+
+
+  <section id="help" hidden>
+    <h1>Help</h1>
+    <p class="soft">If something isn't working, press the button that misbehaves, then copy the log. It lists button presses and errors, never what you say.</p>
+    <div class="tools" style="margin-bottom:12px"><button class="act main" data-do="copyLog">Copy Log</button><button class="act" data-do="reconnect">Reconnect Mouse</button></div>
+    <div class="panel"><pre id="log" tabindex="0" aria-label="Log"></pre></div>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+<script>
+const $ = id => document.getElementById(id);
+const send = message => { try { window.webkit.messageHandlers.app.postMessage(message); } catch (e) { (window.sent = window.sent || []).push(message); } };
+const keyActions = [["returnKey", "Press Return"], ["escape", "Press Escape"], ["undo", "Undo"], ["playPause", "Play or pause"], ["spotlight", "Pointer effects"], ["openWebsite", "Open a website"]];
+const talkActions = [["type", "Type what I say"], ["record", "Record and save"]];
+const nothing = [["none", "Do nothing"]];
+const about = [["general", "General", "Summary, decisions, actions"], ["interview", "Interview", "Questions, answers, quotes"], ["lecture", "Lecture", "Key ideas and terms"], ["brainstorm", "Brainstorm", "Ideas grouped by theme"], ["call", "Call", "What was agreed, next steps"], ["memo", "Memo", "Gist and to-dos"], ["custom", "My own", "Your instructions from Settings"]];
+const templates = about.map(t => [t[0], t[1]]);
+const labels = {
+  templates,
+  holds: [...talkActions, ...nothing],
+  doubles: [...talkActions, ...keyActions, ...nothing],
+  actions: [...nothing, ...keyActions],
+  swipes: [["", "Not changed"], ["0", "Do nothing"], ["1", "Scroll sideways"], ["2", "Switch apps"], ["5", "Forward"], ["6", "Back"]],
+  keys: { holdDown: "Voice button held", holdUp: "Voice button released", single: "Voice button pressed", double: "Voice button double pressed", laserDouble: "Laser button double pressed" }
+};
+for (const kind of ["holds", "doubles", "actions", "swipes", "templates"]) for (const select of document.querySelectorAll("select." + kind))
+  for (const [value, text] of labels[kind]) { const option = new Option(text, value); if (value === "") option.hidden = true; select.add(option); }
+
+let chosenMode = "", liveMode = "desk";
+const shownMode = () => chosenMode || liveMode;
+function showMode() {
+  if (!last.modes) return;
+  const name = shownMode(), values = last.modes[name];
+  for (const b of document.querySelectorAll("[data-mode]")) {
+    b.setAttribute("aria-pressed", b.dataset.mode === name);
+    b.textContent = (b.dataset.mode === "air" ? "Air" : "Desk") + (b.dataset.mode === liveMode && last.mouse ? " (now)" : "");
+  }
+  for (const key of ["hold", "single", "double", "laserDouble"]) put(key, values[key]);
+  put("website", values.website || "https://chatgpt.com");
+  $("siteRow").hidden = !["single", "double", "laserDouble"].some(key => values[key] === "openWebsite");
+  const speed = values.dpi || (last.mouse && name === liveMode ? last.mouse.dpi : 0);
+  for (const b of document.querySelectorAll("[data-speed]")) b.setAttribute("aria-pressed", Number(b.dataset.speed) === speed);
+}
+for (const b of document.querySelectorAll("[data-mode]")) b.onclick = () => { if (document.activeElement) document.activeElement.blur(); chosenMode = b.dataset.mode; showMode(); };
+for (const field of document.querySelectorAll("[data-mode-set]")) field.addEventListener("change", () => send({ do: "set", name: shownMode() + "." + field.dataset.modeSet, value: field.value }));
+for (const b of document.querySelectorAll("[data-speed]")) b.onclick = () => send({ do: "set", name: shownMode() + ".dpi", value: Number(b.dataset.speed) });
+for (const b of document.querySelectorAll("[data-color]")) b.onclick = () => send({ do: "set", name: "look.color", value: b.dataset.color });
+
+function preview(c) {
+  const css = { red: "#ff3b30", green: "#34c759", blue: "#007aff", orange: "#ff9500", white: "#ffffff" }[c.color];
+  const spot = $("seeSpot").style, ring = $("seeRing").style, dot = $("seeDot").style;
+  spot.width = spot.height = c.spotlightSize / 5 + "px"; spot.background = "#f4f5f7"; spot.boxShadow = "0 0 0 400px rgba(0,0,0," + c.dim + ")";
+  ring.width = ring.height = c.ringSize / 2 + "px"; ring.border = "4px solid " + css; ring.background = css + "2e";
+  dot.width = dot.height = c.dotSize * 1.5 + "px"; dot.background = css;
+  for (const row of document.querySelectorAll("[data-for]")) row.hidden = !row.dataset.for.split(" ").some(key => c[key]);
+  $("lookPanel").hidden = !(c.spotlight || c.ring || c.dot);
+  for (const b of document.querySelectorAll("[data-color]")) b.setAttribute("aria-pressed", b.dataset.color === c.color);
+}
+
+let snippets = [], snipsShown = null, snipTimer;
+const saveSnippets = () => { clearTimeout(snipTimer); snipTimer = setTimeout(() => send({ do: "set", name: "snippets", value: snippets }), 400); };
+function drawSnippets() {
+  snipsShown = JSON.stringify(snippets);
+  $("snips").replaceChildren(...snippets.map((item, index) => {
+    const box = document.createElement("div"); box.className = "panel snip";
+    const top = document.createElement("div"); top.className = "top";
+    const say = document.createElement("input"); say.type = "text"; say.value = item.say; say.placeholder = "Magic words (for example: my email)"; say.setAttribute("aria-label", "Phrase you say");
+    const remove = tool("Remove");
+    const text = document.createElement("textarea"); text.rows = 2; text.value = item.text; text.placeholder = "What appears"; text.setAttribute("aria-label", "Text to type");
+    say.oninput = () => { item.say = say.value; saveSnippets(); };
+    text.oninput = () => { item.text = text.value; saveSnippets(); };
+    remove.onclick = () => { snippets.splice(index, 1); drawSnippets(); saveSnippets(); };
+    top.append(say, remove); box.append(top, text);
+    return box;
+  }));
+}
+$("addSnip").onclick = () => { snippets.push({ say: "", text: "" }); drawSnippets(); $("snips").lastChild.querySelector("input").focus(); };
+
+for (const button of document.querySelectorAll("[data-save]")) button.onclick = () => {
+  const name = button.dataset.save, field = $("key-" + name);
+  // With a key already saved and nothing typed, the button removes it.
+  if (field.value || last.keys[name]) send({ do: "saveKey", name, value: field.value });
+  field.value = "";
+  button.textContent = "Save";
+};
+for (const name of ["anthropic", "openai"]) $("key-" + name).addEventListener("input", () => drawKey(name));
+function drawKey(name) {
+  const saved = last.keys[name], field = $("key-" + name), row = document.querySelector('[data-key="' + name + '"]');
+  field.placeholder = saved ? "Saved" : "Paste your key";
+  row.querySelector("small").textContent = saved ? "Kept in your Keychain" : "Billed to your own account";
+  row.querySelector("button").textContent = saved && !field.value ? "Remove" : "Save";
+}
+function drawAI(s) {
+  const a = s.ai, models = s.localModels;
+  const list = JSON.stringify(models);
+  if ($("ollamaModel").dataset.list !== list) { $("ollamaModel").dataset.list = list; $("ollamaModel").replaceChildren(...models.map(m => new Option(m, m))); }
+  put("provider", a.provider); put("transcriber", a.transcriber); put("template", a.template); put("custom", a.custom);
+  put("anthropicModel", a.anthropicModel); put("openaiModel", a.openaiModel); put("ollamaModel", models.includes(a.ollamaModel) ? a.ollamaModel : models[0] || "");
+  for (const row of document.querySelectorAll("[data-provider]")) row.hidden = row.dataset.provider !== a.provider;
+  document.querySelector('[data-key="anthropic"]').hidden = a.provider !== "anthropic";
+  document.querySelector('[data-key="openai"]').hidden = a.provider !== "openai";
+  drawKey("anthropic"); drawKey("openai");
+  $("customRow").hidden = false;
+  $("templateRow").hidden = !s.settings.autoNotes;
+  const sends = { ollama: "Everything stays on this Mac.", claudeCode: "Sends the transcript to Claude with your Claude Code login.", anthropic: "Sends the transcript to Anthropic.", openai: "Sends the transcript to OpenAI." }[a.provider];
+  $("providerHelp").textContent = s.notesProblem || sends;
+  $("transcriberHelp").textContent = a.transcriber !== "mac" ? "Each recording you choose is sent to " + serviceNames[a.transcriber] + ". Its key and model are under Voice > Dictation." : s.whisper ? "The audio stays here." : "Needs Whisper: set it up under Voice > Dictation.";
+  $("autoNotes").disabled = !!s.notesProblem && !s.settings.autoNotes;
+}
+
+const serviceNames = { openai: "OpenAI", groq: "Groq", elevenlabs: "ElevenLabs", custom: "My server" };
+function drawVoice(s) {
+  const engine = s.settings.engine, cloud = engine in serviceNames;
+  $("engineHelp").textContent = engine === "apple" ? "Words appear as you talk." : engine === "whisper" ? "Runs on this Mac, a second or two behind." : "You see a preview from this Mac while talking; the final text comes from " + (engine === "custom" ? "your server" : serviceNames[engine]) + ".";
+  $("voiceWhere").textContent = !cloud ? "Your voice is transcribed on this Mac and isn't uploaded." : engine === "custom" ? "Your voice is sent to the server below." : "Your voice is sent to " + serviceNames[engine] + " and billed to your account.";
+  $("urlRow").hidden = engine !== "custom";
+  $("sttModelRow").hidden = $("sttKeyRow").hidden = !cloud;
+  drawWhisper(s, engine === "whisper");
+  put("serverURL", s.serverURL);
+  if (!cloud) return;
+  if ($("sttModel").dataset.engine !== engine) { $("sttKey").value = ""; $("sttModel").dataset.engine = engine; $("sttModel").value = s.services[engine]; }
+  else put("sttModel", s.services[engine]);
+  drawSttKey();
+}
+function drawWhisper(s, chosen) {
+  const d = s.download, busy = d.percent >= 0, has = !!s.whisperModel;
+  $("toolRow").hidden = !chosen || s.whisperTool;
+  $("modelRow").hidden = !chosen;
+  $("modelTitle").textContent = s.whisperTool ? "Whisper model" : "Step 2: download the model";
+  // ggml-large-v3-turbo-q5_0.bin reads better as "Large v3 Turbo".
+  const friendly = (s.whisperModel || "").replace(/^ggml-|\.bin$/g, "").replace(/-q\d\w*$/, "").split("-").map(w => /^v\d/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  $("modelName").textContent = busy ? (d.percent === 100 ? "Checking the file…" : "Downloading… " + d.percent + "% of " + d.size + " MB")
+    : d.problem || (has ? friendly + (s.ownWhisperModel ? " · your file" : " · default") + (s.whisperSize ? " · " + s.whisperSize + " MB" : "")
+    : "Needed once. About " + d.size + " MB, from Hugging Face. It stays on this Mac.");
+  $("modelProgress").hidden = !busy; $("modelProgress").value = d.percent;
+  $("downloadModel").hidden = busy || s.canRemoveModel || s.ownWhisperModel;
+  $("cancelDownload").hidden = !busy;
+  $("removeModel").hidden = busy || !s.canRemoveModel || s.ownWhisperModel;
+  $("defaultModel").hidden = !s.ownWhisperModel;
+  $("chooseModel").hidden = busy;
+}
+// Two clicks, so a large download isn't thrown away by accident.
+$("removeModel").onclick = e => {
+  const button = e.currentTarget;
+  if (button.dataset.sure) { send({ do: "removeModel" }); delete button.dataset.sure; button.textContent = "Remove"; return; }
+  button.dataset.sure = "1"; button.textContent = "Click again";
+  setTimeout(() => { delete button.dataset.sure; button.textContent = "Remove"; }, 3000);
+};
+function drawSttKey() {
+  const engine = last.settings.engine, saved = last.keys[engine], field = $("sttKey");
+  field.placeholder = saved ? "Saved" : engine === "custom" ? "Only if it needs one" : "Paste your key";
+  $("sttKeyRow").querySelector("small").textContent = saved ? "Kept in your Keychain" : "";
+  $("sttSave").textContent = saved && !field.value ? "Remove" : "Save";
+}
+$("sttKey").addEventListener("input", drawSttKey);
+$("sttSave").onclick = () => {
+  const name = last.settings.engine, field = $("sttKey");
+  if (field.value || last.keys[name]) send({ do: "saveKey", name, value: field.value });
+  field.value = "";
+};
+$("sttModel").addEventListener("change", () => send({ do: "set", name: "stt." + $("sttModel").dataset.engine, value: $("sttModel").value }));
+$("serverURL").addEventListener("change", () => send({ do: "set", name: "stt.url", value: $("serverURL").value }));
+
+let heardTimer;
+const tryTitle = $("press").textContent;
+function resetTry() { $("press").textContent = tryTitle; }
+$("sandbox").addEventListener("blur", resetTry);
+
+let languagesShown = "";
+function drawLanguages(s) {
+  const whisper = s.settings.engine !== "apple", key = JSON.stringify([whisper, s.languages.length]);
+  if (key !== languagesShown) {
+    languagesShown = key;
+    const options = [new Option("Detect automatically (not Apple)", "auto"), ...s.languages.map(l => new Option(l.name + (l.apple ? "" : " (not Apple)"), l.code))];
+    options.forEach((option, i) => { option.disabled = !whisper && (i === 0 || !s.languages[i - 1].apple); });
+    $("lang").replaceChildren(...options);
+  }
+  put("lang", s.settings.language);
+}
+
+let last = { recordings: [], settings: {} }, open = new Set(), shown = "", toastTimer;
+
+for (const button of document.querySelectorAll("nav button")) button.onclick = () => {
+  for (const other of document.querySelectorAll("nav button")) other.toggleAttribute("aria-current", false);
+  button.setAttribute("aria-current", "page");
+  for (const page of document.querySelectorAll("main section")) page.hidden = page.id !== button.dataset.page;
+  document.querySelector("main").scrollTop = 0;
+};
+function goTo(page, part) {
+  document.querySelector('nav [data-page="' + page + '"]').click();
+  if (part) document.querySelector('[data-sub="' + part + '"]').click();
+}
+for (const button of document.querySelectorAll("[data-sub]")) button.onclick = () => {
+  const group = button.dataset.group;
+  for (const other of document.querySelectorAll('[data-sub][data-group="' + group + '"]')) other.setAttribute("aria-pressed", other === button);
+  for (const part of document.querySelectorAll('.sub[data-group="' + group + '"]')) part.hidden = part.id !== "sub-" + button.dataset.sub;
+};
+function drawHome(s) {
+  const m = s.mouse, ready = s.link === "ready";
+  $("state").className = "state" + (ready ? " on" : "");
+  $("stateText").textContent = ready ? "Connected" : "Not connected";
+  $("factBattery").textContent = s.battery != null ? s.battery + "%" : "–";
+  $("batteryBar").style.width = (s.battery || 0) + "%";
+  $("batteryBar").classList.toggle("low", s.battery != null && s.battery <= 20);
+  $("factMode").textContent = m ? (m.air ? "Air" : "Desk") : "–";
+  $("factDpi").textContent = m ? m.dpi + " DPI" : "–";
+
+  const week = s.usage, today = week[week.length - 1], sum = key => week.reduce((total, d) => total + d[key], 0);
+  const times = n => n + (n === 1 ? " dictation" : " dictations");
+  $("wordsToday").textContent = today.words.toLocaleString();
+  $("todayNote").textContent = times(today.count);
+  $("wordsWeek").textContent = sum("words").toLocaleString();
+  $("weekNote").textContent = times(sum("count"));
+  const most = Math.max(1, ...week.map(d => d.words));
+  const names = week.map(d => new Date(d.day + "T12:00"));
+  $("bars").setAttribute("aria-label", "Words per day: " + week.map((d, i) => names[i].toLocaleDateString("en", { weekday: "long" }) + " " + d.words).join(", "));
+  $("bars").replaceChildren(...week.map((d, i) => {
+    const column = document.createElement("div"); column.className = "day";
+    column.title = names[i].toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" }) + ": " + d.words + " words";
+    const bar = document.createElement("i");
+    bar.style.height = d.words ? Math.max(4, Math.round(d.words / most * 40)) + "px" : "2px";
+    if (!d.words) bar.className = "none";
+    column.append(bar, Object.assign(document.createElement("b"), { textContent: names[i].toLocaleDateString("en", { weekday: "narrow" }) }));
+    return column;
+  }));
+
+  const c = s.settings, language = c.language === "auto" ? "Mixed languages" : (s.languages.find(l => l.code === c.language) || { name: c.language }).name;
+  const writers = { ollama: "Local model", claudeCode: "Claude Code", anthropic: "Anthropic", openai: "OpenAI" };
+  const spells = s.snippets.filter(x => x.say && x.text).length;
+  $("setup").replaceChildren(...[["Engine", { apple: "Apple", whisper: "Whisper", ...serviceNames }[c.engine], "voice", "speech"], ["Language", language, "voice", "speech"],
+    ["Spells", spells ? String(spells) : "None yet", "voice", "snippets"], ["Notes by", writers[s.ai.provider], "recordings", ""]].map(([label, value, page, part]) =>
+    line(label, value, () => goTo(page, part))));
+
+  const recent = s.recordings.slice(0, 3);
+  if (!recent.length) $("recent").replaceChildren(Object.assign(document.createElement("p"), { className: "soft", textContent: "No recordings yet. " + howToRecord(s) }));
+  else $("recent").replaceChildren(...recent.map(r => {
+    const button = document.createElement("button"); button.className = "recent";
+    button.append(Object.assign(document.createElement("span"), { textContent: heading(r) }),
+      Object.assign(document.createElement("span"), { textContent: day(r.name) + " · " + length(r.seconds) }));
+    button.onclick = () => { selected = r.name; picking = ""; goTo("recordings"); drawRecordings(last); };
+    return button;
+  }));
+}
+function line(label, value, go) {
+  const row = document.createElement("button"); row.className = "gesture";
+  row.append(Object.assign(document.createElement("span"), { textContent: label }), Object.assign(document.createElement("strong"), { textContent: value }));
+  row.onclick = go;
+  return row;
+}
+const actionNames = { type: "Type what I say", record: "Record and save", returnKey: "Press Return", escape: "Press Escape", undo: "Undo", playPause: "Play or pause", spotlight: "Pointer effects", openWebsite: "Open a website", none: "Nothing" };
+function drawSummary(s) {
+  const buttons = s.modes[liveMode];
+  $("homeMode").textContent = s.mouse ? (liveMode === "air" ? "in air" : "on desk") : "";
+  $("summary").replaceChildren(...[["hold", "Hold"], ["single", "Press once"], ["double", "Press twice"], ["laserDouble", "Laser twice"]]
+    .map(([key, label]) => line(label, actionNames[buttons[key]], () => goTo("mouse", "buttons"))));
+}
+document.addEventListener("click", event => { const target = event.target.closest("[data-do]"); if (target) send({ do: target.dataset.do, name: target.dataset.name || "" }); });
+for (const field of document.querySelectorAll("[data-set]")) field.addEventListener("change", () => {
+  let value = field.type === "checkbox" ? field.checked : field.value;
+  if (field.type === "range" || "number" in field.dataset) value = Number(value);
+  if ("flag" in field.dataset) value = value === "1";
+  send({ do: "set", name: field.dataset.set, value });
+});
+let wordsTimer;
+$("words").addEventListener("input", () => { clearTimeout(wordsTimer); wordsTimer = setTimeout(() => send({ do: "set", name: "words", value: $("words").value }), 500); });
+$("login").addEventListener("change", () => send({ do: "login" }));
+
+function put(id, value) {
+  const field = $(id);
+  if (document.activeElement === field && field.type !== "checkbox") return;
+  if (field.type === "checkbox") field.checked = !!value; else field.value = value;
+}
+function permission(id, granted, action, label) {
+  const box = $(id);
+  const want = granted ? "yes" : action;
+  if (box.dataset.now === want) return;
+  box.dataset.now = want;
+  box.replaceChildren();
+  if (granted) { box.className = "ok"; box.textContent = "Allowed"; return; }
+  box.className = "";
+  const button = document.createElement("button");
+  button.className = "act main"; button.dataset.do = action; button.textContent = label;
+  box.append(button);
+}
+function tool(text, action, name, extra) {
+  const button = document.createElement("button");
+  button.className = "act " + (extra || ""); button.textContent = text;
+  if (action) { button.dataset.do = action; button.dataset.name = name; }
+  return button;
+}
+function length(seconds) { const s = Math.round(seconds); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function when(name) {
+  const m = name.match(/^(\d+)-(\d+)-(\d+) (\d+)\.(\d+)/);
+  return m ? new Date(m[1], m[2] - 1, m[3], m[4], m[5]).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : name;
+}
+let picking = "", view = {};
+function inline(parent, text) {
+  text.split("**").forEach((part, i) => { if (part) parent.append(i % 2 ? Object.assign(document.createElement("strong"), { textContent: part }) : part); });
+}
+// Just enough Markdown for notes, built as elements so nothing in a note can run.
+function note(text) {
+  const box = document.createElement("div"); box.className = "md";
+  let list = null;
+  for (const line of text.split("\n")) {
+    const item = line.match(/^\s*(?:[-*]|\d+\.)\s+(?:\[([ xX])\]\s*)?(.*)$/);
+    if (item) {
+      if (!list) { list = document.createElement("ul"); box.append(list); }
+      const li = document.createElement("li");
+      if (item[1] !== undefined) { li.className = "todo"; li.append(item[1] === " " ? "☐ " : "☑ "); }
+      inline(li, item[2]); list.append(li);
+      continue;
+    }
+    list = null;
+    if (!line.trim()) continue;
+    const head = line.match(/^#+\s+(.*)$/);
+    const row = document.createElement(head ? "h4" : "p");
+    inline(row, head ? head[1] : line);
+    box.append(row);
+  }
+  return box;
+}
+function picker(r, s) {
+  const box = document.createElement("div"); box.className = "picker";
+  const needs = !r.transcript;
+  const hint = document.createElement("p"); hint.className = "soft";
+  hint.textContent = s.notesProblem ? s.notesProblem + " Change this in Settings." : "Choose a kind of note." + (needs ? (s.ai.transcriber !== "mac" ? " The audio is first sent to " + serviceNames[s.ai.transcriber] + " to transcribe it." : " It is transcribed on this Mac first.") : "");
+  const grid = document.createElement("div"); grid.className = "grid";
+  for (const [value, title, what] of about) {
+    const button = document.createElement("button"); button.className = "choice"; button.disabled = !!s.notesProblem;
+    button.append(Object.assign(document.createElement("strong"), { textContent: title }), Object.assign(document.createElement("small"), { textContent: what }));
+    button.onclick = () => { picking = ""; view[r.name] = "note"; send({ do: "notes", name: r.name, template: value }); drawRecordings(last); };
+    grid.append(button);
+  }
+  box.append(hint, grid);
+  return box;
+}
+let selected = "";
+$("gear").onclick = () => {
+  const on = $("aiBox").hidden;
+  $("aiBox").hidden = !on; $("split").hidden = on;
+  $("gear").textContent = on ? "Done" : "Settings"; $("gear").setAttribute("aria-pressed", on);
+};
+const el = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+function day(name) {
+  const m = name.match(/^(\d+)-(\d+)-(\d+)/);
+  if (!m) return name;
+  const date = new Date(m[1], m[2] - 1, m[3]), today = new Date(); today.setHours(0, 0, 0, 0);
+  const ago = Math.round((today - date) / 86400000);
+  return ago === 0 ? "Today" : ago === 1 ? "Yesterday" : date.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+}
+const clock = name => { const m = name.match(/ (\d+)\.(\d+)/); return m ? new Date(2000, 0, 1, m[1], m[2]).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : ""; };
+// A written headline if there is one; otherwise the first few real words, or the time of day.
+function heading(r) {
+  if (r.title) return r.title;
+  const words = r.transcript.trim().replace(/^((um+|uh+|so|okay|ok|well|hello|hi|hey)\b[\s,.]*)+/i, "").split(/\s+/).filter(Boolean);
+  if (words.length) return capital(words.slice(0, 5).join(" ").replace(/[.,;:!?]+$/, "")) + (words.length > 5 ? "…" : "");
+  const hour = Number(r.name.slice(11, 13));
+  return (hour < 5 ? "Night" : hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : hour < 21 ? "Evening" : "Night") + " recording";
+}
+function status(s, r) {
+  return s.transcribing.includes(r.name) ? "Transcribing…" : s.notesInProgress.includes(r.name) ? "Writing note…" : r.notes ? "Note" : r.transcript ? "Transcript" : "Audio";
+}
+function drawList(s) {
+  const list = $("list"), top = list.scrollTop;
+  list.replaceChildren();
+  let group = "";
+  for (const r of s.recordings) {
+    if (day(r.name) !== group) { group = day(r.name); list.append(el("h2", "", group)); }
+    const item = el("button", "item"); item.setAttribute("role", "listitem");
+    item.setAttribute("aria-current", r.name === selected);
+    const meta = el("span", "meta");
+    meta.append(el("span", "", (s.playing === r.name ? "▶ " : "") + clock(r.name) + " · " + length(r.seconds)), el("span", "tag " + (r.notes ? "good" : ""), status(s, r)));
+    item.append(el("span", "name", heading(r)), meta);
+    item.onclick = () => { selected = r.name; picking = ""; drawRecordings(last); $("detail").scrollTop = 0; };
+    list.append(item);
+  }
+  list.scrollTop = top;
+}
+function menu(r) {
+  const more = el("details", "menu");
+  const dots = el("summary", "", "⋯"); dots.setAttribute("aria-label", "More");
+  const items = el("div");
+  if (r.transcript) items.append(tool("Transcribe again", "transcribe", r.name));
+  items.append(tool("Show in Finder", "show", r.name));
+  const remove = tool("Move to Trash", null, null, "danger");
+  remove.onclick = () => {
+    if (remove.dataset.sure) { send({ do: "delete", name: r.name }); return; }
+    remove.dataset.sure = "1"; remove.textContent = "Click again to confirm";
+    setTimeout(() => { delete remove.dataset.sure; remove.textContent = "Move to Trash"; }, 3000);
+  };
+  items.append(remove); more.append(dots, items);
+  return more;
+}
+function drawDetail(s, r) {
+  const pane = $("detail"), top = pane.scrollTop;
+  pane.replaceChildren();
+  const writing = s.notesInProgress.includes(r.name), reading = s.transcribing.includes(r.name), playing = s.playing === r.name;
+
+  const head = el("header");
+  const play = tool(playing ? "■" : "▶", "play", r.name, "play"); play.setAttribute("aria-label", playing ? "Stop" : "Play");
+  const titles = el("div", "what");
+  titles.append(el("h3", "", heading(r)), el("small", "", when(r.name) + " · " + length(r.seconds)));
+  head.append(play, titles, menu(r));
+
+  const tools = el("div", "tools");
+  const make = tool(writing ? "Writing note…" : r.notes ? "New note" : "Create note", null, null, "main");
+  make.disabled = writing || reading;
+  make.onclick = () => { picking = picking === r.name ? "" : r.name; drawRecordings(last); };
+  tools.append(make);
+  if (!r.transcript) {
+    const text = tool(reading ? "Transcribing…" : s.ai.transcriber !== "mac" ? "Transcribe with " + serviceNames[s.ai.transcriber] : "Transcribe", "transcribe", r.name);
+    text.disabled = reading; tools.append(text);
+  }
+  const showing = r.notes && view[r.name] !== "text" ? "note" : "text";
+  if (r.transcript || r.notes) tools.append(tool(showing === "note" ? "Copy note" : "Copy transcript", showing === "note" ? "copyNotes" : "copy", r.name));
+  pane.append(head, tools);
+
+  if (picking === r.name) {
+    pane.append(picker(r, s));
+  } else if (r.transcript || r.notes) {
+    if (r.notes && r.transcript) {
+      const tabs = el("div", "tabs");
+      for (const [id, label] of [["note", "Note"], ["text", "Transcript"]]) {
+        const b = el("button", "", label); b.setAttribute("aria-pressed", showing === id);
+        b.onclick = () => { view[r.name] = id; drawRecordings(last); };
+        tabs.append(b);
+      }
+      pane.append(tabs);
+    } else {
+      pane.append(el("h4", "label", showing === "note" ? "Note" : "Transcript"));
+    }
+    const body = showing === "note" ? note(r.notes) : el("p", "", r.transcript);
+    body.classList.add("words");
+    pane.append(body);
+  } else {
+    pane.append(el("p", "empty soft", reading ? "Turning the audio into text…" : "Only the audio so far. Create a note, or transcribe it to read what was said."));
+  }
+  pane.scrollTop = top;
+}
+// Which voice button gestures do this, in the mode the mouse is in now.
+function gestures(s, action) {
+  const buttons = s.modes[liveMode];
+  return [buttons.hold === action ? "hold the voice button" : "", buttons.double === action ? "press it twice" : ""].filter(Boolean)
+    .join(" or ").replace(/^press it/, "press the voice button");
+}
+const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
+function howToType(s) {
+  const buttons = s.modes[liveMode], ways = [];
+  if (buttons.hold === "type") ways.push("Hold the voice button, talk, then let go.");
+  if (buttons.double === "type") ways.push("Press the voice button twice, talk, then press once to stop.");
+  return ways.join(" Or: ") || "No button types right now. Choose \"Type what I say\" on the Mouse page.";
+}
+function howToRecord(s) {
+  const ways = gestures(s, "record");
+  return ways ? capital(ways) + " to record." : "To record, set a voice button to \"Record and save\" on the Mouse page.";
+}
+function drawRecordings(s) {
+  if (!s.recordings.some(r => r.name === selected)) { selected = s.recordings.length ? s.recordings[0].name : ""; picking = ""; }
+  const key = JSON.stringify([s.recordings, s.notesInProgress, s.transcribing, s.playing, s.notesProblem, s.ai.transcriber, selected, picking, view, howToRecord(s)]);
+  if (key === shown) return;
+  shown = key;
+  drawList(s);
+  const r = s.recordings.find(item => item.name === selected);
+  if (r) drawDetail(s, r);
+  else $("detail").replaceChildren(el("p", "empty soft", "No recordings yet. " + howToRecord(s)));
+}
+
+const app = {
+  state(s) {
+    last = s;
+    const ready = s.link === "ready", m = s.mouse;
+    $("linkTitle").textContent = ready ? "Mouse connected" : "No mouse yet";
+    $("linkDetail").textContent = [s.battery != null ? s.battery + "% battery" : "", m ? (m.air ? "Air mode" : "Desk mode") : ""].filter(Boolean).join(", ");
+    $("headline").textContent = ready ? "Your mouse is connected" : { bluetoothOff: "Bluetooth is off", notAllowed: "Bluetooth isn't allowed" }[s.link] || "Looking for your mouse";
+    $("subline").textContent = ready ? (m ? "Cheerdots 2 " + m.model.replace("Cheerdots 2", "").toLowerCase() + ", firmware " + m.firmware : "Reading its settings…")
+      : { bluetoothOff: "Turn on Bluetooth in Control Centre.", notAllowed: "Allow it below, then reopen DotControl." }[s.link] || "Turn the mouse on and check it's connected in System Settings > Bluetooth.";
+    permission("permBluetooth", s.bluetoothAllowed, "openBluetooth", "Open Settings");
+    permission("permSpeech", s.speech, "askSpeech", "Allow");
+    permission("permAccess", s.accessibility, "askAccessibility", "Allow");
+    $("permissions").hidden = s.bluetoothAllowed && s.speech && s.accessibility;
+    $("official").hidden = !s.official;
+    $("language").hidden = !s.languageProblem;
+    $("languageText").textContent = s.languageProblem;
+    document.querySelector("#language button").hidden = s.settings.engine !== "apple";
+    $("login").checked = s.login;
+    const c = s.settings;
+    put("engine", c.engine); drawLanguages(s); put("space", c.addSpace); put("words", c.words);
+    put("autoNotes", c.autoNotes); put("autoTranscribe", !!c.autoText);
+    liveMode = m && m.air ? "air" : "desk";
+    showMode();
+    $("howTo").textContent = howToType(s);
+    drawSummary(s);
+    drawHome(s);
+    for (const key in s.look) if (key !== "color") put(key, s.look[key]);
+    preview(s.look);
+    // Leave the boxes alone while you're typing in them.
+    if (!$("snips").contains(document.activeElement) && JSON.stringify(s.snippets) !== snipsShown) { snippets = s.snippets; drawSnippets(); }
+    put("zoom", m ? m.zoom : c.zoom); put("edgeScroll", m ? m.edgeScroll : c.edgeScroll);
+    put("swipeLeft", c.swipeLeft ?? ""); put("swipeRight", c.swipeRight ?? ""); put("inertia", c.inertia == null ? "" : c.inertia ? "1" : "0");
+    for (const id of ["swipeLeft", "swipeRight", "inertia", "zoom", "edgeScroll"]) $(id).disabled = !ready;
+    for (const b of document.querySelectorAll("[data-speed]")) b.disabled = !ready;
+    $("mouseHelp").textContent = ready ? "Desk and air can each have their own buttons and speed." : "Connect the mouse to change its speed and touchpad.";
+    drawVoice(s);
+    drawAI(s);
+    $("log").textContent = s.log.join("\n");
+    drawRecordings(s);
+  },
+  pressed(p) {
+    $("press").textContent = labels.keys[p.key] || "Another button (" + p.key + ")";
+    const part = $(p.key === "laserDouble" ? "p-laser" : "p-voice");
+    part.classList.add("lit");
+    if (p.key !== "holdDown") setTimeout(() => part.classList.remove("lit"), 500);
+  },
+  live(p) {
+    // Only echo when you're using the try-it box. Dictation into other apps is none of this page's business.
+    if (!p.text || !document.hasFocus() || document.activeElement !== $("sandbox")) return;
+    $("press").textContent = "Heard: " + (p.text.length > 60 ? "…" + p.text.slice(-60) : p.text);
+    clearTimeout(heardTimer); heardTimer = setTimeout(resetTry, 4000);
+  },
+  toast(p) { $("toast").textContent = p.text; $("toast").hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $("toast").hidden = true, 4000); }
+};
+send({ do: "ready" });
+</script>
+</body>
+</html>
