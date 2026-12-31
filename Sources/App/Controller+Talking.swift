@@ -27,7 +27,7 @@ extension Controller {
             job.onPartial = { [weak self, weak new] text in
                 MainActor.assumeIsolated {
                     guard let self = self, let new = new, self.talk === new else { return }
-                    self.bar.show(text, color: new.destination == .record ? .systemRed : .systemGreen)
+                    self.progress(text, color: new.destination == .record ? .systemRed : .systemGreen)
                     self.call("live", ["text": text])
                     self.liveText = text
                     self.pushPanel()
@@ -65,7 +65,7 @@ extension Controller {
         if destination == .type, let problem = new.problem {
             bar.show(problem.message, color: .systemOrange, for: 5)
         } else {
-            bar.show(destination == .record ? (source == .hold ? "Recording. Let go to stop." : "Recording. Press once to stop.") : "Listening…", color: destination == .record ? .systemRed : .systemGreen)
+            progress(destination == .record ? (source == .hold ? "Recording. Let go to stop." : "Recording. Press once to stop.") : "Listening…", color: destination == .record ? .systemRed : .systemGreen)
         }
         updateIcon()
         pushState()
@@ -110,7 +110,7 @@ extension Controller {
             if ended.samples == 0 {
                 RecordingStore.trash(ended.name)
             } else {
-                bar.show("Recording saved", color: .systemGreen, for: 2)
+                progress("Recording saved", color: .systemGreen, for: 2)
                 loadRecordings()
                 // Automatic steps never upload audio.
                 if settings.autoNotes {
@@ -131,7 +131,7 @@ extension Controller {
         }
 
         unfinished.append(ended)
-        bar.show("Writing…", color: .systemBlue)
+        progress("Writing…", color: .systemBlue)
         job.finish { [weak self] result in
             MainActor.assumeIsolated { self?.finished(ended, result) }
         }
@@ -163,5 +163,11 @@ extension Controller {
             }
         }
         pushState()
+    }
+
+    /// The running commentary on the floating bar, which you can switch off. Warnings don't come through here.
+    func progress(_ text: String, color: NSColor, for seconds: Double? = nil) {
+        // Hiding also clears a warning left over from the last time.
+        if settings.showBar { bar.show(text, color: color, for: seconds) } else { bar.hide() }
     }
 }

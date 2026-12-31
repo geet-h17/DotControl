@@ -88,6 +88,7 @@ extension Controller {
                               "model": mouse.modelName, "firmware": mouse.firmware] as [String: Any]
         }
         if let value = object(settings) { state["settings"] = value }
+        state["showBar"] = settings.showBar
         state["recordings"] = recordings.map { ["name": $0.name, "seconds": $0.seconds, "transcript": $0.transcript, "notes": $0.notes, "title": $0.title] as [String: Any] }
         call("state", state)
     }
@@ -113,6 +114,7 @@ extension Controller {
         // A speed for the other mode is only saved, and sent when you switch to it.
         if let command = settings.apply(name, value), !name.hasPrefix(inAir ? "desk." : "air.") { send(command) }
         effect.look = settings.look
+        if name == "showBar" && !settings.showBar { bar.hide() }
         settings.save()
         pushState()
     }

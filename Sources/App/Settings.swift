@@ -77,6 +77,13 @@ struct AppSettings: Codable, Equatable {
     private var savedSnippets: [Snippet]?
     private var aiChoice: AIChoice?
     private var speechServices: SpeechServices?
+    private var floatingBar: Bool?
+
+    /// The bar at the bottom of the screen while you talk. Warnings appear even when it's off.
+    var showBar: Bool {
+        get { return floatingBar ?? true }
+        set { floatingBar = newValue }
+    }
 
     var services: SpeechServices {
         get { return speechServices ?? SpeechServices() }
@@ -173,6 +180,7 @@ struct AppSettings: Codable, Equatable {
         case "language": if AppSettings.isLanguage(text) { language = text }
         case "words": words = String(text.prefix(2000))
         case "addSpace": addSpace = flag
+        case "showBar": showBar = flag
         case "autoNotes": autoNotes = flag
         case "autoTranscribe": autoText = flag
         case "provider", "transcriber", "template", "custom", "anthropicModel", "openaiModel", "ollamaModel":

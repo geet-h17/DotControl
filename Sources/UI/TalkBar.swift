@@ -158,7 +158,12 @@ final class TalkBar {
         label.stringValue = text
         dot.layer?.backgroundColor = color.cgColor
         dot.alphaValue = 1
-        present(width: 460, seconds: seconds)
+        // As wide as the words need. Past the limit, the oldest words are cut off.
+        let words = ceil((text as NSString).size(withAttributes: [.font: label.font as Any]).width) + 8
+        let screen = NSScreen.main?.visibleFrame.width ?? 800
+        let width = min(max(words + 58, 130), 560, screen - 40)
+        label.frame.size.width = width - 58
+        present(width: width, seconds: seconds)
     }
 
     func level(_ value: Double) {

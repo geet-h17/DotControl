@@ -254,6 +254,8 @@ code { font: 12px ui-monospace, Menlo, monospace; user-select: all; }
       <div class="card2"><h2>Voice setup</h2><div id="setup"></div></div>
     </div>
 
+    <div class="card2 row"><label for="showBar">Floating bar<small>Shows your words and recording status at the bottom of the screen. Warnings appear even when it's off.</small></label><input type="checkbox" id="showBar" data-set="showBar"></div>
+
     <div class="card2">
       <h2><label for="sandbox" id="press">Try it: click below, then use your voice button</label></h2>
       <textarea id="sandbox" rows="2" placeholder="Your words will appear here"></textarea>
@@ -855,7 +857,7 @@ const app = {
     document.querySelector("#language button").hidden = s.settings.engine !== "apple";
     $("login").checked = s.login;
     const c = s.settings;
-    put("engine", c.engine); drawLanguages(s); put("space", c.addSpace); put("words", c.words);
+    put("engine", c.engine); drawLanguages(s); put("space", c.addSpace); put("showBar", s.showBar); put("words", c.words);
     put("autoNotes", c.autoNotes); put("autoTranscribe", !!c.autoText);
     liveMode = m && m.air ? "air" : "desk";
     showMode();
