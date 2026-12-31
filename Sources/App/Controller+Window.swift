@@ -89,6 +89,7 @@ extension Controller {
         }
         if let value = object(settings) { state["settings"] = value }
         state["showBar"] = settings.showBar
+        state["lockWhileDictating"] = settings.lockWhileDictating
         state["recordings"] = recordings.map { ["name": $0.name, "seconds": $0.seconds, "transcript": $0.transcript, "notes": $0.notes, "title": $0.title] as [String: Any] }
         call("state", state)
     }

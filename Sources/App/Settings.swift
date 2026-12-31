@@ -78,6 +78,13 @@ struct AppSettings: Codable, Equatable {
     private var aiChoice: AIChoice?
     private var speechServices: SpeechServices?
     private var floatingBar: Bool?
+    private var dictationLock: Bool?
+
+    /// While you dictate, ignore other buttons, clicks and scrolling.
+    var lockWhileDictating: Bool {
+        get { return dictationLock ?? true }
+        set { dictationLock = newValue }
+    }
 
     /// The bar at the bottom of the screen while you talk. Warnings appear even when it's off.
     var showBar: Bool {
@@ -181,6 +188,7 @@ struct AppSettings: Codable, Equatable {
         case "words": words = String(text.prefix(2000))
         case "addSpace": addSpace = flag
         case "showBar": showBar = flag
+        case "lockWhileDictating": lockWhileDictating = flag
         case "autoNotes": autoNotes = flag
         case "autoTranscribe": autoText = flag
         case "provider", "transcriber", "template", "custom", "anthropicModel", "openaiModel", "ollamaModel":

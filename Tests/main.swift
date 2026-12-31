@@ -28,6 +28,12 @@ check(session.key(.holdDown, at: 10) == [.started(.hold)], "holding starts talki
 _ = session.key(.holdUp, at: 11)
 check(session.tick(at: 12) == [.stopped(.hold)], "letting go stops talking")
 
+// Lock while dictating
+let locked = TalkSession()
+locked.locked = true
+_ = locked.key(.holdDown, at: 20)
+check(locked.key(.single, at: 21) == [] && locked.isTalking && locked.tick(at: 21.5) == [], "locked: a stray press doesn't stop holding")
+
 // Text
 let spells = [Snippet(say: "my email", text: "name@example.com")]
 check(Snippets.expand("Send it to my email today", spells) == "Send it to name@example.com today", "a spell expands")

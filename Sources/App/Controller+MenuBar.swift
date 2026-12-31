@@ -71,8 +71,6 @@ extension Controller {
             item.menu = nil
             return
         }
-        loadRecordings()
-        findLocalModels()
         panel?.toggle(from: button)
         pushPanel()
     }
@@ -89,11 +87,7 @@ extension Controller {
             "usage": Usage.week(),
             "double": buttons.double == .type ? "type" : buttons.double == .record ? "record" : "",
             "effect": effect.kind != .off,
-            "playing": player.playing,
-            "recent": recordings.prefix(3).map { item -> [String: Any] in
-                let words = item.transcript.split(whereSeparator: { $0.isWhitespace }).prefix(5).joined(separator: " ")
-                return ["name": item.name, "seconds": item.seconds, "title": item.title.isEmpty ? (words.isEmpty ? "Voice recording" : words) : item.title]
-            },
+            "lock": settings.lockWhileDictating,
         ]
         if let battery = battery { state["battery"] = battery }
         if let mouse = mouse { state["air"] = mouse.airMode; state["dpi"] = mouse.dpi }
@@ -112,7 +106,7 @@ extension Controller {
         case "copyLast":
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(lastText, forType: .string)
-        case "play": recordingAction("play", body["name"] as? String ?? "", template: nil)
+        case "lock": if let value = body["value"] as? Bool { change("lockWhileDictating", value) }
         default: break
         }
     }

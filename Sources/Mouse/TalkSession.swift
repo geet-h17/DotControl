@@ -28,6 +28,8 @@ final class TalkSession {
     private var muted = false
     /// False when the double press is set to something other than talking.
     var doublePressTalks = true
+    /// When true, only the way you started can stop you.
+    var locked = false
     private(set) var badFrames = 0
     private(set) var goodFrames = 0
 
@@ -40,6 +42,11 @@ final class TalkSession {
         // The same press can be reported twice.
         if let last = lastKey, last.key == key, now - last.at < 0.08 { return [] }
         lastKey = (key, now)
+
+        if locked, let current = source, stopAt == nil {
+            if current == .hold && (key == .single || key == .double) { return [] }
+            if current == .doublePress && key == .holdDown { return [] }
+        }
 
         switch key {
         case .holdDown:

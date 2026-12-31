@@ -55,6 +55,9 @@ extension Controller {
         }
         talk = new
         talkStarted = now()
+        // Only for typing. A long recording mustn't lock you out of your Mac.
+        session.locked = destination == .type && settings.lockWhileDictating
+        if session.locked { inputLock.start() }
         liveText = ""
 
         if settings.engine == .apple && SFSpeechRecognizer.authorizationStatus() == .notDetermined {
@@ -101,6 +104,8 @@ extension Controller {
     func stopTalk() {
         guard let ended = talk else { return }
         talk = nil
+        session.locked = false
+        inputLock.stop()
         updateIcon()
         let seconds = Double(ended.samples) / 16_000
         Log.write(String(format: "talk ended: %.1f s of audio, %d good and %d bad frames", seconds, session.goodFrames, session.badFrames))

@@ -83,7 +83,7 @@ extension Controller {
             case .noAudio(let source): noAudio(source)
             case .stopped: stopTalk()
             case .singlePress: perform(buttons.single)
-            case .laserDoublePress: perform(buttons.laserDouble)
+            case .laserDoublePress: if !session.locked { perform(buttons.laserDouble) }
             case .doublePressAction: perform(buttons.double)
             }
         }

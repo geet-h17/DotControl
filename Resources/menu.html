@@ -39,10 +39,6 @@ h2 { font-size: 12px; font-weight: 500; color: var(--soft); margin: 0 0 6px; }
 .seg button { padding: 3px 9px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .seg button[aria-pressed="true"] { background: var(--on); font-weight: 600; }
 button:disabled { opacity: .4; cursor: default; }
-.rec { display: flex; align-items: center; gap: 8px; width: 100%; padding: 3px 0; text-align: left; }
-.rec span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rec small { color: var(--soft); font-variant-numeric: tabular-nums; }
-.play { width: 22px; height: 22px; border-radius: 50%; background: var(--card); font-size: 9px; flex: none; }
 footer { display: flex; justify-content: space-between; padding: 2px 4px 0; }
 footer button { color: var(--soft); font-weight: 500; }
 footer button:hover { color: var(--ink); }
@@ -61,8 +57,8 @@ footer button:hover { color: var(--ink); }
     <div class="control"><span>Press twice</span><div class="seg" id="double"><button data-v="type">Type</button><button data-v="record">Record</button></div></div>
     <div class="control"><span>Speed</span><div class="seg" id="speed"><button data-v="800">800</button><button data-v="1200">1200</button><button data-v="1600">1600</button><button data-v="2000">2000</button><button data-v="2400">2400</button></div></div>
     <div class="control"><span>Pointer effect</span><div class="seg"><button data-do="nextEffect" id="effect">Spotlight</button><button data-do="effectOff" id="effectOff" hidden>Off</button></div></div>
+    <div class="control"><span>Lock while dictating</span><div class="seg" id="lock"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
   </div>
-  <div class="card" id="recentCard" hidden><h2>Recent recordings</h2><div id="recent"></div></div>
   <footer><button id="open" data-do="open">Open DotControl</button><button data-do="quit">Quit</button></footer>
 </div>
 <script>
@@ -77,7 +73,6 @@ function paint() {
   bars.forEach((bar, i) => bar.style.height = (live ? 4 + history[i] * (38 + 12 * Math.sin(i * 2.1)) : rest[i]) + "px");
 }
 const clock = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
-let shownRecent = "";
 const app = {
   level(p) {
     history.shift(); history.push(p.value); paint();
@@ -100,25 +95,14 @@ const app = {
     for (const b of $("double").children) b.setAttribute("aria-pressed", b.dataset.v === s.double);
     for (const b of $("speed").children) { b.setAttribute("aria-pressed", Number(b.dataset.v) === s.dpi); b.disabled = !ready; }
     $("effectOff").hidden = !s.effect; $("effect").textContent = s.effect ? "Next" : "Spotlight";
-    $("recentCard").hidden = !s.recent.length;
-    const key = JSON.stringify([s.recent, s.playing]);
-    if (key !== shownRecent) {
-      shownRecent = key;
-      $("recent").replaceChildren(...s.recent.map(r => {
-        const row = document.createElement("div"); row.className = "rec";
-        const play = Object.assign(document.createElement("button"), { className: "play", textContent: s.playing === r.name ? "❚❚" : "▶" });
-        play.setAttribute("aria-label", "Play " + r.title);
-        play.onclick = () => send({ do: "play", name: r.name });
-        row.append(play, Object.assign(document.createElement("span"), { textContent: r.title }), Object.assign(document.createElement("small"), { textContent: clock(r.seconds) }));
-        return row;
-      }));
-    }
+    for (const b of $("lock").children) b.setAttribute("aria-pressed", (b.dataset.v === "on") === s.lock);
     paint();
     send({ do: "size", value: $("page").offsetHeight });
   }
 };
 $("copyLast").onclick = () => { send({ do: "copyLast" }); $("copyLast").textContent = "Copied"; setTimeout(() => $("copyLast").textContent = "Copy", 1500); };
 for (const b of $("double").children) b.onclick = () => send({ do: "double", value: b.dataset.v });
+for (const b of $("lock").children) b.onclick = () => send({ do: "lock", value: b.dataset.v === "on" });
 for (const b of $("speed").children) b.onclick = () => send({ do: "speed", value: Number(b.dataset.v) });
 for (const b of document.querySelectorAll("[data-do]")) b.onclick = () => send({ do: b.dataset.do });
 paint();

@@ -71,6 +71,7 @@ final class Controller: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScr
     var transcribing: Set<String> = []
     let player = Player()
     let download = ModelDownload()
+    let inputLock = InputLock()
     static let keyNames = ["anthropic", "openai", "groq", "elevenlabs", "custom"]
     static let officialApps = ["cc.sonicrhino.cheerdots", "mac85E330A6-6A37-4944-A15D-9CB23838F692"]
     func applicationDidFinishLaunching(_ notification: Notification) {

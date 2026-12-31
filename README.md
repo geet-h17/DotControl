@@ -10,8 +10,9 @@ It's an independent project, not made or endorsed by the makers of Cheerdots.
 
 - **Dictation** with Apple speech or Whisper on your Mac, or your own key for OpenAI, Groq, ElevenLabs or an OpenAI-compatible server
 - **Spells:** say a short phrase and a saved block of text is typed
+- **Lock while dictating:** freezes the pointer and ignores clicks, scrolling and keys, so a stray touch changes nothing (Esc unlocks)
 - **Recordings** with transcripts, short headlines and template notes (Claude Code, Ollama, Anthropic or OpenAI)
-- **Menu bar panel** with a live waveform, your last dictation, quick settings and recent recordings
+- **Menu bar panel** with a live waveform, your last dictation, quick settings
 - **Mouse settings:** button actions for desk and air, pointer speed, touchpad gestures, presentation pointer effects
 
 | Menu bar panel | Recordings |

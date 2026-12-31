@@ -313,6 +313,7 @@ code { font: 12px ui-monospace, Menlo, monospace; user-select: all; }
       <div class="row" id="modelRow" hidden><div class="what"><span id="modelTitle">Whisper model</span><small id="modelName"></small><progress id="modelProgress" max="100" hidden aria-label="Model download"></progress></div><span class="buttons"><button class="act main" data-do="downloadModel" id="downloadModel">Download</button><button class="act" data-do="cancelDownload" id="cancelDownload">Cancel</button><button class="act" id="removeModel">Remove</button><button class="act" data-do="defaultModel" id="defaultModel">Use Default</button><button class="act" data-do="chooseModel" id="chooseModel">Change…</button></span></div>
       <div class="row"><label for="lang">Language</label><select id="lang" data-set="language"></select></div>
       <div class="row"><label for="space">Add a space after the text</label><input type="checkbox" id="space" data-set="addSpace"></div>
+      <div class="row"><label for="lock">Lock other controls while dictating<small>The pointer stays still, and clicks, scrolling and keys do nothing until you finish, including on your Mac's keyboard and trackpad. Esc unlocks. Recording isn't affected.</small></label><input type="checkbox" id="lock" data-set="lockWhileDictating"></div>
     </div>
     <h2><label for="words">Names and words to recognise</label></h2>
     <textarea id="words" rows="4" placeholder="For example: Anthropic, Chitra, Karabiner"></textarea>
@@ -857,7 +858,7 @@ const app = {
     document.querySelector("#language button").hidden = s.settings.engine !== "apple";
     $("login").checked = s.login;
     const c = s.settings;
-    put("engine", c.engine); drawLanguages(s); put("space", c.addSpace); put("showBar", s.showBar); put("words", c.words);
+    put("engine", c.engine); drawLanguages(s); put("space", c.addSpace); put("showBar", s.showBar); put("lock", s.lockWhileDictating); put("words", c.words);
     put("autoNotes", c.autoNotes); put("autoTranscribe", !!c.autoText);
     liveMode = m && m.air ? "air" : "desk";
     showMode();
